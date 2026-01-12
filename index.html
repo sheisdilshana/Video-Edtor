@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Video Maker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-black text-white min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md bg-gray-900 p-6 rounded-2xl border border-gray-800 shadow-2xl">
+        <h1 class="text-3xl font-bold text-center mb-2 bg-gradient-to-r from-purple-400 to-pink-600 bg-clip-text text-transparent">Viral Gen</h1>
+        <p class="text-center text-gray-400 text-sm mb-6">High Quality HTML Rendering</p>
+
+        <form id="makerForm" class="space-y-4">
+            
+            <!-- Template Selector -->
+            <div>
+                <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Choose Vibe</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Option 1: Netflix -->
+                    <label class="cursor-pointer">
+                        <input type="radio" name="template" value="netflix" checked class="peer hidden">
+                        <div class="p-4 rounded-xl bg-gray-800 border-2 border-transparent peer-checked:border-red-600 peer-checked:bg-gray-800 transition text-center">
+                            <i class="fas fa-play text-red-600 text-2xl mb-2"></i>
+                            <div class="font-bold text-sm">Netflix</div>
+                        </div>
+                    </label>
+
+                    <!-- Option 2: Spotify -->
+                    <label class="cursor-pointer">
+                        <input type="radio" name="template" value="spotify" class="peer hidden">
+                        <div class="p-4 rounded-xl bg-gray-800 border-2 border-transparent peer-checked:border-green-500 peer-checked:bg-gray-800 transition text-center">
+                            <i class="fab fa-spotify text-green-500 text-2xl mb-2"></i>
+                            <div class="font-bold text-sm">Spotify</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Inputs -->
+            <div>
+                <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Text</label>
+                <input type="text" id="userText" placeholder="Who is watching?" class="w-full bg-black border border-gray-700 p-3 rounded-lg focus:border-white outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Image</label>
+                <input type="file" id="userImage" accept="image/*" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:bg-gray-800 file:text-white file:border-0 cursor-pointer">
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-white text-black font-bold p-3 rounded-xl hover:bg-gray-200 transition mt-4">
+                Generate Video
+            </button>
+        </form>
+
+        <!-- Result -->
+        <div id="result" class="hidden mt-6 text-center">
+            <video id="vidPlayer" controls class="w-full rounded-lg mb-4 border border-gray-700"></video>
+            <a id="dlBtn" class="inline-block bg-green-600 text-white px-6 py-2 rounded-full font-bold">Download</a>
+        </div>
+
+        <div id="loading" class="hidden mt-6 text-center text-gray-500 animate-pulse">
+            Rendering high quality video... (Wait 10s)
+        </div>
+    </div>
+
+    <script>
+        // REPLACE WITH YOUR RENDER URL
+        const BACKEND_URL = "https://video-editor-backened.onrender.com"; 
+
+        document.getElementById('makerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            btn.classList.add('hidden');
+            loading.classList.remove('hidden');
+            result.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('text', document.getElementById('userText').value);
+            formData.append('image', document.getElementById('userImage').files[0]);
+            
+            // Get selected radio button value
+            const template = document.querySelector('input[name="template"]:checked').value;
+            formData.append('template_name', template);
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/generate`, { method: 'POST', body: formData });
+                if(!res.ok) throw new Error("Failed");
+                
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                
+                document.getElementById('vidPlayer').src = url;
+                document.getElementById('dlBtn').href = url;
+                document.getElementById('dlBtn').download = `${template}_video.mp4`;
+                
+                result.classList.remove('hidden');
+            } catch (err) {
+                alert("Error generating video");
+            } finally {
+                loading.classList.add('hidden');
+                btn.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
